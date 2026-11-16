@@ -144,7 +144,8 @@ python3 save_lab.py sample --out fresh.json
 python3 save_lab.py validate fresh.json
 python3 save_lab.py inspect fresh.json
 python3 save_lab.py catalog
-python3 save_lab.py edit fresh.json --patch examples/gold-and-growth.patch.json --out trial.json
+python3 examples/gold-and-growth.py fresh.json patch.json
+python3 save_lab.py edit fresh.json --patch patch.json --out trial.json
 python3 save_lab.py compare fresh.json trial.json --out comparison.json
 ```
 
@@ -152,22 +153,21 @@ Windowsでは `python3` を診断で確認できたPython実体のパス（例: 
 
 パッチは許可された項目だけを受け付けます。EXPに合わせてLv・スキルポイント・未配分能力ポイントを整合。未配分が負になる変更、HP/MP上限超過、装備条件違反、未知のキーを拒否します。
 
+サンプルは fresh.json のパーティ先頭の人物に経験値200と能力ポイントを割り当てます。別の人物を編集する場合は、`inspect` の `members` に表示されるIDを指定してください。
+
 ```json
 {
   "gold": 1500,
   "characters": {
-    "recruit-porter-human-male": {
+    "<inspect の members[].id から選んだ実在のID>": {
       "xp": 200,
-      "hp": 110,
-      "mp": 6,
-      "allocations": {"str": 2, "int": 0, "agi": 0},
-      "equipment": {"head": "empty-head"}
+      "allocations": {"str": 2, "int": 0, "agi": 0}
     }
   }
 }
 ```
 
-キャラIDと装備IDは `inspect` / `catalog` の実際の出力を参照してください。古いセーブではキャラ構成が異なります。スキルは装備から導かれるため、自由なskills配列は受け付けません。
+`characters` のキーは保存データに実在するIDでなければならず、存在しないIDを指定すると編集は拒否されます。キャラIDと装備IDは `inspect` / `catalog` の実際の出力を参照してください。古いセーブではキャラ構成が異なります。スキルは装備から導かれるため、自由なskills配列は受け付けません。
 
 ## 原本と実セーブの扱い
 
@@ -232,7 +232,7 @@ Windowsのsandboxなどでシンボリックリンク/ハードリンクのテ�
 - `timeline_ui.py`: ③専用の入力・結果・境界比較・予定表・前提表示
 - `qa-fixtures.cjs` / `qa_ui.py`: ④専用、入力セーブを受け取らない人工QA生成
 - `game_source.py` と `game-source.cjs`：GitHubからの取得、キャッシュと使用中のゲーム版の解決
-- `examples/`: 人工サンプル・パッチ
+- `examples/`: 人工サンプルとパッチの生成例
 - `tests/`: ローカルファイル保護・エンジンの回帰テスト
 
 専用リポジトリ等にソースを置き、PCとクラウドで同じcommitを使う運用に適しています。実ユーザーのセーブはリポジトリへ入れないでください。同じソースをPCとクラウドで使用できます。Site公開やセーブの外部同期は行いません。

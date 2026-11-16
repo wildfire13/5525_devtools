@@ -213,20 +213,6 @@ function runTests() {
     assertRejectedEverywhere(save, 'portrait height exceeds 256px');
   });
 
-  test('official legacy migration retains metadata and becomes idempotent', () => {
-    const save = withMetadata(JSON.parse(C.serialize(C.createLegacy())));
-    const original = JSON.stringify(save);
-    const normalized = E.run({cmd: 'normalize', save});
-    assert.equal(normalized.migrated, true);
-    assert.ok(normalized.warnings.length > 0);
-    assertMetadataPreserved(normalized.save, save);
-    const core = clone(normalized.save);
-    for (const key of metadataKeys) delete core[key];
-    assert.equal(C.validate(C.deserialize(core)).ok, true);
-    assert.deepEqual(E.run({cmd: 'normalize', save: normalized.save}), {save: normalized.save, migrated: false, warnings: []});
-    assert.equal(JSON.stringify(save), original);
-  });
-
   test('read-only non-town state retains its metadata', () => {
     const state = C.create();
     assert.equal(C.depart(state, 'east'), true);

@@ -1,6 +1,7 @@
 'use strict';
 const {verifyRoundtrip} = require('./save-validation.cjs');
 const {gameModule, sourceSha, repository} = require('./game-source.cjs');
+const {selectedByJob} = require('./current-ids.cjs');
 // Synthetic QA is deliberately separate from imported saves and timeline reports.
 const C = gameModule('campaign.js');
 const Timeline = require('./quest-timeline.cjs');
@@ -22,8 +23,8 @@ function catalog() { return {schemaVersion:1,kind:'syntheticQaCatalog',synthetic
 function make(def) {
   const s=C.create(); s.location=def.origin;
   if(def.mode!=='offered') {
-    const porter=C.view(s).roster.find(r=>r.job==='porter'&&s.selected.includes(r.id));
-    if(!porter||!C.accept(s,'standalone-'+def.eventId,porter.id))fail('人工状態を受注できません');
+    const porterId=selectedByJob(C.view(s), s.selected, 'porter');
+    if(!porterId||!C.accept(s,'standalone-'+def.eventId,porterId))fail('人工状態を受注できません');
     const age=def.mode==='completed'?19:def.age;
     s.worldTime=age;s.hours=age;s.activeQuest.elapsedHours=age;s.location=def.location;
     if(def.mode==='completed') {

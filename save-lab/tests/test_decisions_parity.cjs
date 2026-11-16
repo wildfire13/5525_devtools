@@ -1,11 +1,12 @@
 'use strict';
 const {gameModule} = require('../game-source.cjs');
+const {normalizeJob} = require('../current-ids.cjs');
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const C=gameModule('campaign.js'),T=require('../quest-timeline.cjs'),E=require('../engine.cjs');
 const G=process.env.EXACT_GAME_ROOT?require(path.join(process.env.EXACT_GAME_ROOT,'native/campaign.js')):C;
 const towns=['astaris','east','west','south','north'],saved=s=>JSON.parse(C.serialize(s));
 function at(s,age,place){s.worldTime=s.standaloneEvents.epoch+age;s.hours=s.worldTime;s.location=place;C.view(s);return s;}
-function accepted(event='wheel',epoch=0){const s=C.create();s.location={wheel:'east',kiln:'astaris',turnip:'north'}[event];s.worldTime=epoch;s.hours=epoch;s.standaloneEvents.epoch=epoch;assert(C.accept(s,'standalone-'+event,C.view(s).roster.find(r=>r.job==='porter'&&s.selected.includes(r.id)).id));return s;}
+function accepted(event='wheel',epoch=0){const s=C.create();s.location={wheel:'east',kiln:'astaris',turnip:'north'}[event];s.worldTime=epoch;s.hours=epoch;s.standaloneEvents.epoch=epoch;assert(C.accept(s,'standalone-'+event,C.view(s).roster.find(r=>normalizeJob(r.job)==='porter'&&s.selected.includes(r.id)).id));return s;}
 const counts={allTownFailure:0,deliveryBoundary:0,aftermath:0,kiln:0,arrivalForecast:0};
 for(const epoch of [0,42])for(const place of towns)for(const missing of [false,true])for(const legacy of [false,true]){
  const s=at(accepted('wheel',epoch),37,place);if(missing)s.selected=s.selected.filter(id=>id!==s.activeQuest.cargoOwnerId);if(legacy)delete s.activeQuest.rewardRevision;

@@ -1,10 +1,11 @@
 'use strict';
 const {gameModule} = require('../game-source.cjs');
+const {normalizeJob} = require('../current-ids.cjs');
 const assert=require('node:assert/strict'),path=require('node:path');
 const C=gameModule('campaign.js'),T=require('../quest-timeline.cjs'),E=require('../engine.cjs');
 const G=process.env.EXACT_GAME_ROOT?require(path.join(process.env.EXACT_GAME_ROOT,'native/campaign.js')):C;
 const clone=x=>structuredClone(x),saved=s=>JSON.parse(C.serialize(s));
-function accepted(age=0,place='east',epoch=0){const s=C.create();s.location='east';s.worldTime=epoch;s.standaloneEvents.epoch=epoch;assert(C.accept(s,'standalone-wheel',C.view(s).roster.find(r=>r.job==='porter'&&s.selected.includes(r.id)).id));s.worldTime=epoch+age;s.hours=age;s.activeQuest.elapsedHours=age;s.location=place;return C.deserialize(C.serialize(s));}
+function accepted(age=0,place='east',epoch=0){const s=C.create();s.location='east';s.worldTime=epoch;s.standaloneEvents.epoch=epoch;assert(C.accept(s,'standalone-wheel',C.view(s).roster.find(r=>normalizeJob(r.job)==='porter'&&s.selected.includes(r.id)).id));s.worldTime=epoch+age;s.hours=age;s.activeQuest.elapsedHours=age;s.location=place;return C.deserialize(C.serialize(s));}
 function checkDelivery(result,s){const d=G.deserialize(C.serialize(s)),ok=G.completeQuest(d);assert.equal(result.actionAccepted,ok);if(ok)assert.deepEqual(result.result,d.result);}
 let checks=0;
 for(const epoch of [0,42])for(const age of [0,9,10,11,17,18,19,23,24,25,35,36,37])for(const place of ['astaris','south','north']){

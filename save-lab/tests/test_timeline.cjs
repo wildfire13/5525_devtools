@@ -1,5 +1,6 @@
 'use strict';
 const {gameModule} = require('../game-source.cjs');
+const {normalizeJob} = require('../current-ids.cjs');
 const assert = require('node:assert/strict');
 const E = require('../engine.cjs');
 const C = gameModule('campaign.js');
@@ -7,7 +8,7 @@ const B = gameModule('campaign-battle.js');
 const clone = value => JSON.parse(JSON.stringify(value));
 const saved = s => JSON.parse(C.serialize(s));
 const run = (s, options={}) => E.run({cmd:'timeline',save:saved(s),options});
-const porter = s => C.view(s).roster.find(r => r.job === 'porter' && s.selected.includes(r.id)).id;
+const porter = s => C.view(s).roster.find(r => normalizeJob(r.job) === 'porter' && s.selected.includes(r.id)).id;
 let passed=0;
 function test(name, fn) { fn(); console.log('PASS '+name); passed++; }
 function accepted(eventId, age=0, location, epoch=0) {
@@ -91,20 +92,24 @@ function fight(s){
   assert(C.begin(s));
   for(let i=0;i<300&&!s.battle.result;i++){
     const b=clone(s.battle),actor=b.units.find(u=>u.id===b.actor);let {kind,target}=B.chooseAction(b,actor);
-    const hurt=b.units.filter(u=>u.side==='ally'&&u.hp>0&&u.hp<u.max*.5).sort((a,b)=>a.hp/a.max-b.hp/b.max).find(u=>B.legal(b,'item',u.id));
+    // chooseAction の kind から参照先の形式を判定し、下の指定を同じ形式へ合わせる。
+    const typedCommands=kind.startsWith('action_');
+    const command = name => typedCommands ? 'action_'+(name==='guard'?'defend':name) : name;
+    const hurt=b.units.filter(u=>u.side==='ally'&&u.hp>0&&u.hp<u.max*.5).sort((a,b)=>a.hp/a.max-b.hp/b.max).find(u=>B.legal(b,command('item'),u.id));
     if (hurt) {
-      kind = 'item';
+      kind = command('item');
       target = hurt.id;
-    } else if (actor.job === 'porter') {
+    } else if (normalizeJob(actor.job) === 'porter') {
       const advances = [...B.paths(b, actor).keys()]
-        .filter(pos => pos % 10 > actor.pos % 10 && B.legalFor(b, actor, 'move', pos))
+        .filter(pos => pos % 10 > actor.pos % 10 && B.legalFor(b, actor, command('move'), pos))
         .sort((left, right) => right % 10 - left % 10 || left - right);
       if (advances.length) {
-        kind = 'move';
+        kind = command('move');
         target = advances[0];
       } else {
-        kind = B.legal(b, 'skill', actor.id) ? 'skill' : 'guard';
-        target = kind === 'skill' ? actor.id : null;
+        const skillKind=command('skill'), guardKind=command('guard');
+        kind = B.legal(b, skillKind, actor.id) ? skillKind : guardKind;
+        target = kind === skillKind ? actor.id : null;
       }
     }
     assert(C.act(s,kind,target));

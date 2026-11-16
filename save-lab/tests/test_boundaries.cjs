@@ -1,12 +1,13 @@
 'use strict';
 const {gameModule} = require('../game-source.cjs');
+const {normalizeJob} = require('../current-ids.cjs');
 const assert=require('node:assert/strict');
 const C=gameModule('campaign.js');
 const T=require('../quest-timeline.cjs');
 const manifest=require('../game-source.cjs');
 const clone=value=>JSON.parse(JSON.stringify(value));
 const saved=s=>JSON.parse(C.serialize(s));
-const porter=s=>C.view(s).roster.find(r=>r.job==='porter'&&s.selected.includes(r.id)).id;
+const porter=s=>C.view(s).roster.find(r=>normalizeJob(r.job)==='porter'&&s.selected.includes(r.id)).id;
 const ages={turnip:[17,18,19],kiln:[19,20,21,22,23,24],wheel:[9,10,11,17,18,19,23,24,25,35,36,37]};
 function accepted(eventId,age=0,location,epoch=0){
   const s=C.create();s.location={turnip:'north',kiln:'astaris',wheel:'east'}[eventId];

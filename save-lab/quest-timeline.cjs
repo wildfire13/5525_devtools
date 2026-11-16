@@ -1,6 +1,7 @@
 'use strict';
 const {verifyRoundtrip} = require('./save-validation.cjs');
 const {gameModule, sourceSha, repository} = require('./game-source.cjs');
+const {selectedByJob, normalizeJob} = require('./current-ids.cjs');
 // Read-only probes over independent copies. Never return an importable save.
 const C = gameModule('campaign.js');
 const J = gameModule('journey.js');
@@ -92,7 +93,7 @@ function forecasts(s) {
 function timeline(save, suppliedOptions) {
   const opt = options(suppliedOptions), parts = Envelope.split(save), s = C.deserialize(parts.core);
   const original = clone({phase:s.phase, location:s.location, hours:s.hours, worldTime:s.worldTime});
-  const first = C.view(s), offered = clone(first.board), carriers = first.roster.filter(r => r.job === 'porter' && s.selected.includes(r.id)).map(r => ({id:r.id,name:r.name}));
+  const first = C.view(s), offered = clone(first.board), carriers = first.roster.filter(r => normalizeJob(r.job) === 'porter' && s.selected.includes(r.id)).map(r => ({id:r.id,name:r.name}));
   if (opt.carrierId && !opt.questId) fail('荷物担当の指定には、検証する未受注依頼を選んでください');
   if (opt.questId) {
     if (s.activeQuest) fail('受注済みの依頼があるため別の依頼を選べません');
