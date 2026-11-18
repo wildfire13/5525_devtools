@@ -109,7 +109,11 @@ python tests/gui_qa_smoke.py
 | `SAVE_LAB_SAVE_DIR` | 「セーブを開く」の初期フォルダ |
 | `SAVE_LAB_CACHE_DIR` | 取得したゲームデータの保存フォルダ |
 
-相対パスの基準は `.env` のあるフォルダです。空白や日本語を含む値は引用符で囲めます。実際の値を書いた `.env` はGit管理の対象外です。
+各変数は **共通の `.env` → save-labの `.env` → プロセス環境変数** の順で決まります。
+
+Windowsでは共通ファイルの既定位置を使用します。別のPCやOSでは `AKI_SHARED_ENV_FILE` に共通ファイルの絶対パスを環境変数として指定してください。共通ファイルでは既存の `NATIVE5525_NODE` と `NATIVE5525_PYTHON` も使用できます。同じ共通ファイルに両方あれば `SAVE_LAB_*` の名前が優先です。
+
+不要なキーはコメントにするか行を削除してください。空値や無効なファイル指定はエラーになります。相対パスの基準はその値を書いたファイルのフォルダです。空白や日本語を含む値は引用符で囲めます。実際の値を書いた `.env` はGit管理の対象外です。
 
 ### 起動しない場合の診断
 
@@ -243,16 +247,16 @@ https://github.com/heydamir/unslop/tree/1d13095e4bef6ad6c74f1dd828d84c4ba309a4dc
 ## Windows runtime configuration
 
 Both `Start-Save-Lab.cmd` and `Diagnose-Save-Lab.cmd` use `bootstrap.ps1`
-to read the ignored `.env` before starting Node. Copy `.env.example` to
+to locate Node using the shared and project dotenv files. Copy `.env.example` to
 `.env` and set `SAVE_LAB_NODE` and `SAVE_LAB_PYTHON` to executable paths
 when the runtimes are not available on PATH. Spaces and Unicode are supported;
 matching single or double quotes are optional. Relative paths resolve beside
-`.env`. Values are never evaluated as shell commands.
+the file that defines them. Values are never evaluated as shell commands.
 
-Explicit process environment variables take precedence over `.env`.
-Without a Node setting, the entry uses `node` from PATH. Python discovery
-retains its existing fallback order: environment, local JSON configuration,
-PATH, then Windows Python launcher registrations. A missing Node exits with
+For each setting the shared dotenv file takes precedence over the project dotenv file, followed by process environment variables. Set `AKI_SHARED_ENV_FILE` to an absolute filename to override the shared location.
+Without a Node setting, the entry uses `node` from PATH. An interpreter selected in a dotenv file must pass its runtime probe. Without
+a dotenv selection, Python discovery checks the environment, local JSON
+configuration, PATH, then Windows Python launcher registrations. A missing Node exits with
 code 2; missing or unusable Python candidates are reported by diagnosis.
 The diagnostic entry preserves the result code after its pause.
 

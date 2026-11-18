@@ -27,6 +27,9 @@ class Doctor(unittest.TestCase):
     CHECK_NAMES = {'python_version', 'sqlite_json', 'game_source', 'node_version', 'engine_roundtrip'}
 
     def setUp(self):
+        settings = patch.object(save_lab, 'load_paths')  # Isolate mocked doctor probes from the host configuration.
+        settings.start()
+        self.addCleanup(settings.stop)
         save_lab.reset_source_pin()
         self.addCleanup(save_lab.reset_source_pin)
         self.real_cached = game_source.cached_source()

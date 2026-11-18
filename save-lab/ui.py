@@ -424,4 +424,6 @@ def run_gui():
         root.destroy(); raise
     root.mainloop()
 
-if __name__ == '__main__': run_gui()
+if __name__ == '__main__':
+    from save_lab import main
+    raise SystemExit(main(['gui']))

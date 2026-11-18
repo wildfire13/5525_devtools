@@ -12,6 +12,8 @@ function activeSnapshot() {
   return path.resolve(cache, 'revisions', sha);
 }
 
+require('./path-settings.cjs').loadPaths(__dirname, process.env);
+if (process.env.SAVE_LAB_PYTHON) process.env.NATIVE5525_PYTHON = process.env.SAVE_LAB_PYTHON;
 const root = activeSnapshot();
 const sourceSha = path.basename(root);
 if (!/^[0-9a-f]{40}$/.test(sourceSha)) throw Error('ゲーム参照先に完全なコミットIDが必要です');

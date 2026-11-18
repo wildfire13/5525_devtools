@@ -1,0 +1,9 @@
+{
+  "windowsSharedFile": "G:/MyEnv/.env",
+  "keys": {
+    "SAVE_LAB_NODE": "NATIVE5525_NODE",
+    "SAVE_LAB_PYTHON": "NATIVE5525_PYTHON",
+    "SAVE_LAB_SAVE_DIR": null,
+    "SAVE_LAB_CACHE_DIR": null
+  }
+}

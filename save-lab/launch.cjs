@@ -118,15 +118,9 @@ function main(argv = process.argv.slice(2), options = {}) {
   const env = {...(options.env || process.env)};
   const root = options.root || ROOT;
   if (Number(process.versions.node.split('.')[0]) < 18) { err('Node.js 18 or newer is required. No save file was changed.'); return 2; }
-  const localEnv = path.join(root, '.env');
-  if (fs.existsSync(localEnv)) {
-    for (const line of fs.readFileSync(localEnv, 'utf8').split(/\r?\n/)) {
-      const entry = line.trim().match(/^(SAVE_LAB_(?:NODE|PYTHON|SAVE_DIR|CACHE_DIR))\s*=\s*(.*)$/);
-      if (!entry || entry[1] in env) continue;
-      const value = entry[2].trim().replace(/^(['"])(.*)\1$/, '$2');
-      if (value) env[entry[1]] = path.resolve(root, value);
-    }
-  }
+  let configured;
+  try { configured = require('./path-settings.cjs').loadPaths(root, env); }
+  catch (error) { err(error.message); return 2; }
   if (!('SAVE_LAB_NODE' in env)) env.SAVE_LAB_NODE = process.execPath;
   const diagnose = argv.includes('--diagnose');
   const headless = argv.includes('--headless');
@@ -142,7 +136,9 @@ function main(argv = process.argv.slice(2), options = {}) {
     catch { err('Configured saveDirectory does not exist: ' + directory); return 2; }
     env.SAVE_LAB_SAVE_DIR = directory;
   }
-  const list = candidates(config, env, options);
+  const list = configured.SAVE_LAB_PYTHON
+    ? [{executable:configured.SAVE_LAB_PYTHON,args:[],source:'SAVE_LAB_PYTHON'}]
+    : candidates(config, env, options);
   const resolved = selectPython(list, c => probePython(c, {...options, headless, env}));
   const report = {node:process.execPath, nodeVersion:process.version, configFile:path.join(root,CONFIG_NAME), mode:headless?'headless':'GUI', ...resolved};
   if (diagnose) out(JSON.stringify(report, null, 2));

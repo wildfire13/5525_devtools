@@ -8,6 +8,9 @@ const L = require('../launch.cjs');
 let count = 0;
 function test(name, fn) { fn(); console.log('PASS ' + name); count++; }
 function temp(fn) { const root = fs.mkdtempSync(path.join(os.tmpdir(), 'save-lab-launch-')); try { fn(root); } finally { fs.rmSync(root, {recursive:true, force:true}); } }
+function launch(args, options) {
+ return L.main(args,{...options,env:{AKI_SHARED_ENV_FILE:path.join(options.root,'.shared-test.env'),...options.env}});
+}
 function writeConfig(root, value) { fs.writeFileSync(path.join(root, 'save-lab.local.json'), typeof value === 'string' ? value : JSON.stringify(value)); }
 const good = exe => ({status:0, stdout:JSON.stringify({executable:exe, version:'3.13.3', tk:'8.6.14'}), stderr:''});
 const bad = message => ({status:1, stdout:'', stderr:message});
@@ -69,11 +72,11 @@ test('config supports BOM, spaces and Unicode and rejects malformed/unknown/over
 }));
 test('invalid config and missing save directory fail before any interpreter runs', () => temp(root => {
  let calls=0;const options={root,env:{},platform:'win32',log:()=>{},error:()=>{},spawnSync:()=>{calls++;return good('/python');}};
- writeConfig(root,'{');assert.equal(L.main([],options),2);
- writeConfig(root,{saveDirectory:'missing'});assert.equal(L.main([],options),2);assert.equal(calls,0);
+ writeConfig(root,'{');assert.equal(launch([],options),2);
+ writeConfig(root,{saveDirectory:'missing'});assert.equal(launch([],options),2);assert.equal(calls,0);
 }));
 test('no candidates reports actionable failure without launching', () => temp(root => {
- const errors=[];assert.equal(L.main([],{root,env:{},platform:'win32',exists:()=>false,spawnSync:()=>{throw Error('unexpected process');},log:()=>{},error:s=>errors.push(s)}),2);
+ const errors=[];assert.equal(launch([],{root,env:{},platform:'win32',exists:()=>false,spawnSync:()=>{throw Error('unexpected process');},log:()=>{},error:s=>errors.push(s)}),2);
  assert.ok(errors.some(s=>s.includes('No working Python runtime')));assert.ok(errors.some(s=>s.includes('save-lab.local.json')));
 }));
 test('app failure does not probe/relaunch another runtime; configured paths remain literal argv', () => temp(root => {
@@ -82,15 +85,15 @@ test('app failure does not probe/relaunch another runtime; configured paths rema
  // candidate without inventing a Windows py launcher/registry subprocess.
  const calls=[];const options={root,env:{PATH:path.join(root,'fallback')},platform:process.platform,exists:p=>/^python3?(\.exe)?$/.test(path.basename(p)),log:()=>{},error:()=>{},spawnSync:(exe,args,opts)=>{calls.push({exe,args,opts});assert.equal(opts.shell,false);return args.includes('-c')?good(exe):{status:17};}};
  assert.ok(L.candidates({python:executable},options.env,options).length>1);
- assert.equal(L.main([],options),17);assert.equal(calls.length,2);assert.equal(calls[0].exe,executable);assert.equal(calls[1].exe,executable);assert.deepEqual(calls[1].args,['-X','utf8',path.join(root,'save_lab.py'),'gui']);assert.equal(calls[1].opts.env.SAVE_LAB_SAVE_DIR,savedir);
+ assert.equal(launch([],options),17);assert.equal(calls.length,2);assert.equal(calls[0].exe,executable);assert.equal(calls[1].exe,executable);assert.deepEqual(calls[1].args,['-X','utf8',path.join(root,'save_lab.py'),'gui']);assert.equal(calls[1].opts.env.SAVE_LAB_SAVE_DIR,savedir);
 }));
 test('app signals and spawn errors return failure without fallback', () => {
  for(const result of [{status:null,signal:'SIGTERM'},{status:null,error:new Error('spawn failed')}]) {let calls=0;assert.equal(L.runApp('/python',{}, {spawnSync:()=>{calls++;return result;},error:()=>{}}),2);assert.equal(calls,1);}
 });
 test('diagnosis does not launch app and headless is never accepted for GUI launch', () => temp(root => {
  writeConfig(root,{python:'/test/python'});let calls=0;const reports=[];const opts={root,env:{},platform:'linux',log:s=>reports.push(s),error:()=>{},spawnSync:(exe,args)=>{calls++;assert.ok(args.includes('-c'));assert.doesNotMatch(args.at(-1),/loadtk/);return good(exe);}};
- assert.equal(L.main(['--headless'],opts),2);assert.equal(calls,0);
- assert.equal(L.main(['--diagnose','--headless'],opts),0);assert.equal(calls,1);assert.equal(JSON.parse(reports[0]).mode,'headless');
+ assert.equal(launch(['--headless'],opts),2);assert.equal(calls,0);
+ assert.equal(launch(['--diagnose','--headless'],opts),0);assert.equal(calls,1);assert.equal(JSON.parse(reports[0]).mode,'headless');
 }));
 if (process.platform !== 'win32') test('real installed Python validates SQLite and reports unavailable display accurately', () => {
  const r=spawnSync('python3',['-c','import sys;print(sys.executable)'],{encoding:'utf8'});
@@ -99,16 +102,29 @@ if (process.platform !== 'win32') test('real installed Python validates SQLite a
  const env={...process.env};delete env.DISPLAY;delete env.WAYLAND_DISPLAY;
  const gui=L.probePython(candidate,{env});assert.equal(gui.ok,false);assert.match(gui.error,/display|tkinter|TclError/i);
 });
-test('dotenv runtimes reach probes and GUI without overriding explicit environment', () => temp(root => {
- fs.writeFileSync(path.join(root,'.env'), 'SAVE_LAB_NODE="Node 日本語/node.exe"\nSAVE_LAB_PYTHON="Python 日本語/python.exe"\n');
- for (const explicit of [false,true]) {
-  const env=explicit?{SAVE_LAB_NODE:'explicit-node',SAVE_LAB_PYTHON:path.join(root,'explicit-python')}:{};
-  let calls=0;
-  const expectedNode=explicit?'explicit-node':path.resolve(root,'Node 日本語/node.exe');
-  const expectedPython=explicit?env.SAVE_LAB_PYTHON:path.resolve(root,'Python 日本語/python.exe');
-  assert.equal(L.main([],{root,env,exists:()=>false,log:()=>{},error:()=>{},
-   spawnSync:(exe,args,opts)=>{calls++;assert.equal(exe,expectedPython);assert.equal(opts.env.SAVE_LAB_NODE,expectedNode);return args.includes('-c')?good(exe):{status:0};}}),0);
-  assert.equal(calls,2);
+test('runtime settings use shared, project, then process paths', () => temp(root => {
+ const shared = path.join(root,'共通 Folder');
+ fs.mkdirSync(shared);
+ const file = path.join(shared,'.env');
+ const local = path.join(root,'.env');
+ for (const dir of [shared,root]) fs.writeFileSync(path.join(dir,'Python 日本語.exe'),'');
+ const env = {AKI_SHARED_ENV_FILE:file, SAVE_LAB_PYTHON:path.join(root,'process.exe')};
+ function selected(expected) {
+  const calls=[];
+  assert.equal(launch([],{root,env,exists:()=>false,log:()=>{},error:()=>{},
+   spawnSync:(exe,args)=>{calls.push(exe);return args.includes('-c')?good(exe):{status:0};}}),0);
+  assert.deepEqual(calls,[expected,expected]);
+ }
+ selected(env.SAVE_LAB_PYTHON);
+ fs.writeFileSync(local,'SAVE_LAB_PYTHON="Python 日本語.exe"');
+ selected(path.join(root,'Python 日本語.exe'));
+ fs.writeFileSync(file,'NATIVE5525_PYTHON="Python 日本語.exe"');
+ selected(path.join(shared,'Python 日本語.exe'));
+ for (const bad of ['', 'missing.exe', 'Python 日本語.exe\nSAVE_LAB_PYTHON=again']) {
+  fs.writeFileSync(file,'SAVE_LAB_PYTHON='+bad);
+  const errors=[];
+  assert.equal(launch([],{root,env,error:m=>errors.push(m),spawnSync:()=>assert.fail('invalid settings launched')}),2);
+  assert.match(errors.join(' '),/SAVE_LAB_PYTHON/);
  }
 }));
 console.log(`${count} launcher regression groups passed`);

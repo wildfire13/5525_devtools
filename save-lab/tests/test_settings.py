@@ -32,4 +32,24 @@ class Settings(unittest.TestCase):
     def test_blank_directory(self):
         self.config({'python':'','saveDirectory':''});self.assertIsNone(save_lab.configured_save_directory())
 
+    def test_shared_project_process_precedence(self):
+        shared = self.root/'共通 Folder'
+        shared.mkdir()
+        file = shared/'.env'
+        env = {'AKI_SHARED_ENV_FILE': str(file), 'SAVE_LAB_CACHE_DIR': 'process-cache'}
+        save_lab.load_paths(self.root, env)
+        self.assertEqual(env['SAVE_LAB_CACHE_DIR'], 'process-cache')
+        (self.root/'.env').write_text('SAVE_LAB_CACHE_DIR="local cache"', encoding='utf-8')
+        save_lab.load_paths(self.root, env)
+        self.assertEqual(Path(env['SAVE_LAB_CACHE_DIR']), (self.root/'local cache').resolve())
+        (shared/'Python 日本語.exe').touch()
+        file.write_text('SAVE_LAB_CACHE_DIR="shared cache"\nNATIVE5525_PYTHON="Python 日本語.exe"', encoding='utf-8-sig')
+        save_lab.load_paths(self.root, env)
+        self.assertEqual(Path(env['SAVE_LAB_CACHE_DIR']), (shared/'shared cache').resolve())
+        self.assertEqual(Path(env['SAVE_LAB_PYTHON']), (shared/'Python 日本語.exe').resolve())
+        for invalid in ('', 'missing.exe', 'a\nSAVE_LAB_PYTHON=b'):
+            file.write_text('SAVE_LAB_PYTHON='+invalid, encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'SAVE_LAB_PYTHON'):
+                save_lab.load_paths(self.root, env)
+
 if __name__=='__main__':unittest.main()
