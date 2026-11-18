@@ -98,24 +98,18 @@ python tests/gui_qa_smoke.py
 
 既存のPythonを探し、Python 3.10以上・SQLite・Tkの実起動を確認してから開きます。PATH上の実体を `py` の既定版より先に試すため、壊れた別バージョンの登録に引っ張られにくくしています。候補の起動前検証に失敗したときだけ次を試し、アプリ起動後のエラーでは二重起動しません。
 
-### 場所を設定するファイル
+### Python・Node.js・セーブフォルダの指定
 
-`save-lab.config.example.json` を同じフォルダで `save-lab.local.json` にコピーします。空欄は自動検出です。
+自動検出で起動できれば設定は不要です。場所を指定する場合は、save-lab のフォルダで、まだ `.env` がないときだけ `.env.example` を `.env` にコピーします。既存の `.env` があれば、必要な項目だけ編集してください。
 
-```json
-{
-  "python": "C:/Python313/python.exe",
-  "saveDirectory": "C:/Games/5525"
-}
-```
+| `.env` の変数 | 指定するもの |
+|---|---|
+| `SAVE_LAB_PYTHON` | Windowsランチャーが使うPythonの実行ファイル |
+| `SAVE_LAB_NODE` | Node.jsの実行ファイル |
+| `SAVE_LAB_SAVE_DIR` | 「セーブを開く」の初期フォルダ |
+| `SAVE_LAB_CACHE_DIR` | 取得したゲームデータの保存フォルダ |
 
-上記は書式例です。`python` は実際に起動できるPython実体、`saveDirectory` は「セーブを開く」の初期フォルダへ置き換えてください。Windowsでも `/` 区切りで指定すると、バックスラッシュのエスケープが不要です。セーブファイルは自動選択・読込しません。
-
-`save-lab.local.json` はPC固有設定としてGitの対象外です。配布ZIPや公開リポジトリに自分の設定ファイルを追加しないでください。既存PythonやWindows環境設定を変更する必要はありません。
-
-既存の `SAVE_LAB_PYTHON` 環境変数も利用でき、設定ファイルより優先します。明示指定が起動前検証に失敗した場合は、警告を表示して他の既存Pythonを試します。実際に選んだパスは `[Using Python]` に表示されます。
-
-Node.jsがPATH上にない場合は、同じcmdで `set "SAVE_LAB_NODE=C:\実際の場所\node.exe"` を指定してから起動できます。Nodeの自動インストールはしません。
+相対パスの基準は `.env` のあるフォルダです。空白や日本語を含む値は引用符で囲めます。実際の値を書いた `.env` はGit管理の対象外です。
 
 ### 起動しない場合の診断
 
@@ -149,7 +143,7 @@ python3 save_lab.py edit fresh.json --patch patch.json --out trial.json
 python3 save_lab.py compare fresh.json trial.json --out comparison.json
 ```
 
-Windowsでは `python3` を診断で確認できたPython実体のパス（例: `"C:/Python313/python.exe"`）に置き換えます。壊れた既定版がある場合は `py -3` を使わないでください。自動処理でUTF-8のJSONとして受け取る場合は、Pythonの直後に `-X utf8` を付けます（例: `python -X utf8 save_lab.py doctor`）。出力先が存在する場合は失敗します。`--force` はありません。
+WindowsでCLIを直接使う場合は、`python3` の代わりに診断で動作を確認したPythonを呼び出してください。自動処理でUTF-8のJSONとして受け取る場合は、Pythonの直後に `-X utf8` を付けます（例: `python -X utf8 save_lab.py doctor`）。出力先が存在する場合は失敗します。`--force` はありません。
 
 パッチは許可された項目だけを受け付けます。EXPに合わせてLv・スキルポイント・未配分能力ポイントを整合。未配分が負になる変更、HP/MP上限超過、装備条件違反、未知のキーを拒否します。
 
@@ -246,10 +240,7 @@ https://github.com/heydamir/unslop/tree/1d13095e4bef6ad6c74f1dd828d84c4ba309a4dc
 
 [v0.4.0の同期・セーブ相互運用の検証結果](notes/v0.4.0-verification.md)
 
-## ローカル環境
-
-このフォルダの `.env.example` を `.env` にコピーし、利用する実行ファイルやフォルダを設定します。相対パスはこのフォルダが基準です。プロセス環境の指定を優先します。
-# Windows runtime configuration
+## Windows runtime configuration
 
 Both `Start-Save-Lab.cmd` and `Diagnose-Save-Lab.cmd` use `bootstrap.ps1`
 to read the ignored `.env` before starting Node. Copy `.env.example` to
