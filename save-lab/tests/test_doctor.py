@@ -64,7 +64,7 @@ class Doctor(unittest.TestCase):
             return subprocess.CompletedProcess(argv, 0, 'v18.0.0\n', '')
         self.assertEqual(argv[1:], [str(save_lab.ROOT / 'engine.cjs')])
         self.assertEqual(options['env']['NATIVE5525_PYTHON'], sys.executable)
-        self.assertEqual(options['env']['SAVE_LAB_SOURCE_DIR'], str(self.source_path))
+        self.assertEqual(options['env']['SAVE_LAB_SOURCE_DIR'], str(self.source_path.resolve()))
         request = json.loads(options['input'])
         if request['cmd'] == 'new':
             self.assertEqual(request, {'cmd': 'new'})

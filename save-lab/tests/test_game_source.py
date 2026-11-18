@@ -121,7 +121,7 @@ class GameSourceContract(unittest.TestCase):
     # --- cache layout --------------------------------------------------------
 
     def test_cache_directory_env_override_and_default(self):
-        self.assertEqual(game_source.cache_directory(), self.cache)
+        self.assertEqual(game_source.cache_directory(), self.cache.resolve())
         environ = os.environ.copy()
         environ.pop(CACHE_ENV, None)
         with patch.dict(os.environ, environ, clear=True):
